@@ -1,3 +1,6 @@
+- [RESUME 2026-11-30](resume-2026-11-30.md) — START HERE: v1.9.2 release checklist, admin restructure awaiting go, FB reel agent-board idea
+- [Minimal UI text](minimal-ui-text.md) — all portals: cut helper sentences/tips/subtitles; modal content centered, buttons lower-right footer
+- [Admin restructure plan](admin-restructure-plan.md) — menu by subject + row side panels + stat-card tabs; mockup only, awaiting go
 - [Nested git repos](nested-git-repos.md) — root repo = migrations only; tourist/owner/admin are separate repos with own remotes, commit each
 - [Build plan: email guard, OAuth, download site](pending-email-hardening.md) — 5-step plan, steps 1-4 done, step 5 setup guide next; continue from first not-DONE step
 - [Local APK builds](local-apk-builds.md) — user builds release APKs locally via Android Studio JBR, not EAS; android/ folders gitignored
