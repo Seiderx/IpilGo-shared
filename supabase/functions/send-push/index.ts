@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
   if (!raw) return new Response("Push is not configured", { status: 500 });
   const account = JSON.parse(raw) as ServiceAccount;
 
-  const { user_id, title, body, type } = await req.json();
+  const { user_id, title, body, type, booking_id } = await req.json();
   const { data: devices, error } = await admin
     .from("device_push_tokens")
     .select("token")
@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
         message: {
           token,
           notification: { title, body: body ?? "" },
-          data: { type: type ?? "" },
+          data: { type: type ?? "", booking_id: booking_id ?? "" },
           android: { priority: "HIGH", notification: { channel_id: CHANNEL_ID, sound: "default" } },
         },
       }),
