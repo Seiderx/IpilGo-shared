@@ -1,6 +1,4 @@
 - [RESUME 2026-11-30](resume-2026-11-30.md) — START HERE: v1.9.2 release checklist, admin restructure awaiting go, FB reel agent-board idea
-- [Minimal UI text](minimal-ui-text.md) — all portals: cut helper sentences/tips/subtitles; modal content centered, buttons lower-right footer
-- [Admin restructure plan](admin-restructure-plan.md) — menu by subject + row side panels + stat-card tabs; mockup only, awaiting go
 - [Nested git repos](nested-git-repos.md) — root repo = migrations only; tourist/owner/admin are separate repos with own remotes, commit each
 - [Build plan: email guard, OAuth, download site](pending-email-hardening.md) — 5-step plan, steps 1-4 done, step 5 setup guide next; continue from first not-DONE step
 - [Local APK builds](local-apk-builds.md) — user builds release APKs locally via Android Studio JBR, not EAS; android/ folders gitignored
@@ -39,4 +37,8 @@
 - [Payment approach](payment-qr-decision.md) — GCash QR build COMPLETE 2026-11-25, untested; PayMongo fns still deployed
 - [Reply language](reply-language.md) — user mixes Bisaya/English via voice; always answer in plain simple English
 - [Admin polish 2026-11-24](admin-polish-2026-11-24.md) — auth/form parity with apps DONE (4314c94); signed-in pages untested
-- [Events feature plan](events-feature-plan.md) — steps 1-6 DONE 2026-11-27, v1.9.0 bumped; next = user builds APKs + phone test (step 7)
+- [Admin restructure plan](admin-restructure-plan.md) — 2026-11-29 menu by subject + row side panels + stat-card tabs; mockup only, awaiting "go"
+- [Events feature plan](events-feature-plan.md) — v1.9.1 RELEASED 2026-11-28 (events, day tabs, Saved tab, offline trips, GCash step sheet); open: BECCFA fake ₱100 decision
+- [Minimal UI text](minimal-ui-text.md) — all portals: cut helper sentences/tips/subtitles; modal content centered, buttons lower-right footer
+- [Admin full prototype](admin-full-prototype.md) — 2026-11-30 admin redesign FINAL (user satisfied): sea rail, To do tabs, pagination, hover + blur-fade; not built, wait for go
+- [Admin popup build](admin-popup-build.md) — 2026-11-29 option C center-popup restructure ALL BUILT + pushed; awaiting user browser test
