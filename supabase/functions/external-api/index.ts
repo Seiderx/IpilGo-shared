@@ -173,7 +173,12 @@ function dailyFromSlots(slots: Slot[], tzOffsetSec: number) {
     const [y, m, d] = day.split("-").map(Number);
     return {
       dt: Date.UTC(y, m - 1, d, 12) / 1000 - tzOffsetSec, // local noon
-      temp: { day: Math.max(...use.map((s) => s.main.temp)) },
+      // max/min feed the Weather screen's 7-day rows (low and high).
+      temp: {
+        day: Math.max(...use.map((s) => s.main.temp)),
+        max: Math.max(...list.map((s) => s.main.temp)),
+        min: Math.min(...list.map((s) => s.main.temp)),
+      },
       weather: [{ main }],
       pop: Math.max(...list.map((s) => s.pop ?? 0)),
     };
