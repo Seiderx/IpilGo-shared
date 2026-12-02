@@ -24,6 +24,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // unavailable, the same request goes to lighter models, each of which has its
 // own free allowance. The app only ever sees one answer or one error.
 const GEMINI_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const GEMINI_TIMEOUT_MS = 10_000;
 const geminiEndpoint = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
@@ -107,17 +108,25 @@ async function gemini(input: Record<string, unknown>, key: string): Promise<Resp
   let res: Response | null = null;
   let model = GEMINI_MODELS[0];
   for (model of GEMINI_MODELS) {
-    res = await fetch(geminiEndpoint(model), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(body),
-    });
+    try {
+      res = await fetch(geminiEndpoint(model), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify(body),
+        // A hung model must not keep the tourist waiting: move on to the next one.
+        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+      });
+    } catch (e) {
+      console.warn(`gemini ${model} -> ${e instanceof Error ? e.name : e}, trying next model`);
+      res = null;
+      continue;
+    }
     // 404: model not offered to this key; try the next one too.
     if (![429, 503, 404].includes(res.status)) break;
     console.warn(`gemini ${model} -> ${res.status}, trying next model`);
     await res.body?.cancel();
   }
-  if (!res) throw new Error("No Gemini model configured");
+  if (!res) return fail(503, "busy", "The AI is busy right now");
   if (res.status === 429) return fail(429, "rate_limited", "The AI has reached its limit for now");
   if (res.status === 503 || res.status === 404) return fail(503, "busy", "The AI is busy right now");
   if (!res.ok) {
