@@ -11,7 +11,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { checkReceipt, type ReceiptRead } from "./check.ts";
+import { checkReceipt, invoiceOf, type ReceiptRead } from "./check.ts";
 
 const GEMINI_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
 const GEMINI_TIMEOUT_MS = 20_000;
@@ -84,9 +84,10 @@ Deno.serve(async (req: Request) => {
 
   const input = await req.json().catch(() => null);
   const bookingId = typeof input?.booking_id === "string" ? input.booking_id : "";
-  const invoiceNo = typeof input?.invoice_no === "string" ? input.invoice_no.trim() : "";
+  // Older app versions send the typed number; newer ones let the AI read it.
+  const typed = typeof input?.invoice_no === "string" ? input.invoice_no.trim() : "";
   const path = typeof input?.receipt_path === "string" ? input.receipt_path : "";
-  if (!/^[0-9]{6}$/.test(invoiceNo)) return no("Type the 6-digit QRPH Invoice No. from your GCash receipt.");
+  if (typed && !/^[0-9]{6}$/.test(typed)) return no("Type the 6-digit QRPH Invoice No. from your GCash receipt.");
   if (!path.startsWith(`${user.id}/`) || path.includes("..")) return no("Upload the receipt again.", 400);
 
   const key = Deno.env.get("GEMINI_API_KEY");
@@ -110,14 +111,6 @@ Deno.serve(async (req: Request) => {
   if ((failed ?? 0) >= MAX_FAILED_TRIES) {
     return no("Too many receipts did not pass. Contact IpilGo support with your GCash receipt.");
   }
-  const { data: used } = await admin
-    .from("payment_receipts")
-    .select("id")
-    .eq("invoice_no", invoiceNo)
-    .neq("status", "rejected")
-    .limit(1);
-  if (used?.length) return no("This invoice number was already used for a payment.");
-
   const { data: allowed } = await admin.rpc("bump_api_usage", { p_user: user.id, p_kind: "gemini", p_limit: AI_DAILY_LIMIT });
   if (!allowed) return no("You reached today's limit. Please try again tomorrow.");
 
@@ -127,12 +120,23 @@ Deno.serve(async (req: Request) => {
   if (!read) return no("We could not check the receipt right now. Please try again in a minute.");
 
   const now = new Date();
-  const reason = checkReceipt(read, {
+  let reason = checkReceipt(read, {
     amount: due,
-    invoiceNo,
+    invoiceNo: typed || undefined,
     today: manilaDate(now),
     earliest: manilaDate(b.confirmed_at ? new Date(b.confirmed_at) : now),
   });
+  // Stored even for a failed try (the column needs 6 digits); "000000" = not readable.
+  const invoiceNo = typed || invoiceOf(read) || "000000";
+  if (!reason) {
+    const { data: used } = await admin
+      .from("payment_receipts")
+      .select("id")
+      .eq("invoice_no", invoiceNo)
+      .neq("status", "rejected")
+      .limit(1);
+    if (used?.length) reason = "This receipt was already used for a payment.";
+  }
 
   const { data: receipt, error: insError } = await admin
     .from("payment_receipts")
