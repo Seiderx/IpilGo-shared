@@ -57,11 +57,11 @@ Deno.serve(async (req: Request) => {
   if (!raw) return new Response("Push is not configured", { status: 500 });
   const account = JSON.parse(raw) as ServiceAccount;
 
-  const { user_id, title, body, type, booking_id } = await req.json();
-  const { data: devices, error } = await admin
-    .from("device_push_tokens")
-    .select("token")
-    .eq("user_id", user_id);
+  const { user_id, title, body, type, booking_id, app } = await req.json();
+  // app: the tourist or owner app the message is for; null = both.
+  let q = admin.from("device_push_tokens").select("token").eq("user_id", user_id);
+  if (app) q = q.eq("app", app);
+  const { data: devices, error } = await q;
   if (error) return new Response(error.message, { status: 500 });
   if (!devices?.length) return Response.json({ sent: 0 });
 
