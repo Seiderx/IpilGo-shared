@@ -128,11 +128,14 @@ Deno.serve(async (req: Request) => {
   });
   // Stored even for a failed try (the column needs 6 digits); "000000" = not readable.
   const invoiceNo = typed || invoiceOf(read) || "000000";
+  // GCash Ref No. as digits only, so "1234 567 890" and "1234567890" match.
+  const refNo = (read.reference_no ?? "").replace(/\D/g, "") || null;
   if (!reason) {
+    // Same receipt twice: either number already on a payment that passed.
     const { data: used } = await admin
       .from("payment_receipts")
       .select("id")
-      .eq("invoice_no", invoiceNo)
+      .or(refNo ? `invoice_no.eq.${invoiceNo},reference_no.eq.${refNo}` : `invoice_no.eq.${invoiceNo}`)
       .neq("status", "rejected")
       .limit(1);
     if (used?.length) reason = "This receipt was already used for a payment.";
@@ -145,7 +148,7 @@ Deno.serve(async (req: Request) => {
       tourist_id: user.id,
       amount: due,
       invoice_no: invoiceNo,
-      reference_no: read.reference_no ?? null,
+      reference_no: refNo,
       receipt_path: path,
       status: reason ? "rejected" : "verified",
       reason,
