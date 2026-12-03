@@ -1,6 +1,7 @@
 // Rules that decide whether an owner's business permit or valid ID passes.
 // The AI only reads the photo; these plain rules decide (tested in check.test.ts).
-// Hard fails block the application; name mismatches are only warnings for the admin.
+// Hard fails (names included) block the upload, so the admin does not have to compare names;
+// only an odd permit number or ID type is left as a warning.
 
 export type PermitRead = {
   is_business_permit?: boolean;
@@ -51,10 +52,14 @@ export function checkPermit(r: PermitRead, want: { today: string; spotName: stri
   if (!isDate(r.valid_until)) return fail('The "Valid until" date is not readable. Take a clearer photo.');
   if (r.valid_until < want.today) return fail(`This permit expired on ${r.valid_until}. Upload your renewed permit.`);
   if (!(r.or_no ?? "").replace(/\D/g, "")) return fail("The permit has no OR No., so it is not valid yet.");
+  if (!similarName(r.business_name, want.spotName)) {
+    return fail(`The business name on the permit (${r.business_name ?? "not readable"}) does not match your spot name (${want.spotName}). Use the name on your permit for your spot.`);
+  }
+  if (!similarName(r.owner_name, want.ownerName)) {
+    return fail(`The owner on the permit (${r.owner_name ?? "not readable"}) does not match your name (${want.ownerName || "not set"}). Use the name on your permit in your profile.`);
+  }
   const warnings: string[] = [];
   if (!/^BP-?\d{4}-?\d+$/i.test((r.permit_no ?? "").replace(/\s/g, ""))) warnings.push(`Unusual permit number: ${r.permit_no}`);
-  if (!similarName(r.business_name, want.spotName)) warnings.push(`Business name on permit: ${r.business_name ?? "not read"}`);
-  if (!similarName(r.owner_name, want.ownerName)) warnings.push(`Owner on permit: ${r.owner_name ?? "not read"}`);
   return { ok: true, reason: null, warnings };
 }
 
@@ -63,8 +68,10 @@ export function checkId(r: IdRead, want: { today: string; idType: string; fullNa
   if (!r.is_government_id) return fail("This does not look like a valid ID. Take a clear photo of the front of your ID.");
   if (r.looks_edited) return fail("This ID looks edited. Take a photo of the real card.");
   if (isDate(r.expiry_date) && r.expiry_date < want.today) return fail(`This ID expired on ${r.expiry_date}. Use an ID that is still valid.`);
+  if (!similarName(r.full_name, want.fullName)) {
+    return fail(`The name on the ID (${r.full_name ?? "not readable"}) does not match your name (${want.fullName || "not set"}). Use your real name in your profile.`);
+  }
   const warnings: string[] = [];
   if (!similarName(r.id_type, want.idType)) warnings.push(`ID looks like: ${r.id_type ?? "not read"}`);
-  if (!similarName(r.full_name, want.fullName)) warnings.push(`Name on ID: ${r.full_name ?? "not read"}`);
   return { ok: true, reason: null, warnings };
 }

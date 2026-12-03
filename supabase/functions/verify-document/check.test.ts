@@ -26,8 +26,12 @@ test("a permit without an OR No. fails", () =>
 test("not a permit fails", () => assert.equal(checkPermit({ ...permit, is_business_permit: false }, want).ok, false));
 test("an edited permit fails", () => assert.equal(checkPermit({ ...permit, looks_edited: true }, want).ok, false));
 test("an unreadable date fails", () => assert.equal(checkPermit({ ...permit, valid_until: null }, want).ok, false));
-test("a different business name only warns", () => {
-  const r = checkPermit({ ...permit, business_name: "Other Store" }, want);
+test("a different business name fails", () =>
+  assert.match(checkPermit({ ...permit, business_name: "Other Store" }, want).reason!, /spot name/));
+test("a different owner on the permit fails", () =>
+  assert.match(checkPermit({ ...permit, owner_name: "Maria Santos" }, want).reason!, /your name/));
+test("an odd permit number only warns", () => {
+  const r = checkPermit({ ...permit, permit_no: "2026-0001" }, want);
   assert.equal(r.ok, true);
   assert.equal(r.warnings.length, 1);
 });
@@ -38,5 +42,7 @@ test("a good ID passes", () => assert.deepEqual(checkId(id, idWant), { ok: true,
 test("an expired ID fails", () => assert.match(checkId({ ...id, expiry_date: "2024-01-01" }, idWant).reason!, /expired/));
 test("an ID with no expiry passes", () => assert.equal(checkId({ ...id, expiry_date: null }, idWant).ok, true));
 test("not an ID fails", () => assert.equal(checkId({ ...id, is_government_id: false }, idWant).ok, false));
+test("a different name on the ID fails", () =>
+  assert.match(checkId({ ...id, full_name: "Maria Santos" }, idWant).reason!, /your name/));
 test("names match regardless of order and case", () => assert.ok(similarName("DELA CRUZ, JUAN", "Juan Dela Cruz")));
 test("different names do not match", () => assert.ok(!similarName("Maria Santos", "Juan Dela Cruz")));
